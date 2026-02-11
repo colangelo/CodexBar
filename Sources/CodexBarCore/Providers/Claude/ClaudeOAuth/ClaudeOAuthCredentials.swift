@@ -1436,6 +1436,13 @@ public enum ClaudeOAuthCredentialsStore {
             return !override
         }
         #endif
+        // Opt-in: only allow Claude keychain access when explicitly enabled.
+        // Prevents recurring macOS keychain prompts caused by Claude Code resetting
+        // the ACL when it refreshes OAuth tokens (upstream #108, #197, #243, #340).
+        // Enable with: defaults write com.steipete.CodexBar enableClaudeKeychainAccess -bool true
+        guard UserDefaults.standard.object(forKey: "enableClaudeKeychainAccess") as? Bool == true else {
+            return false
+        }
         return !KeychainAccessGate.isDisabled
     }
 
