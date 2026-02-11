@@ -644,39 +644,16 @@ enum IconRenderer {
                 let bottomValue = effectiveWeeklyRemaining
                 let creditsRatio = creditsRemaining.map { min($0 / Self.creditsCap * 100, 100) }
 
-                let hasWeekly = (bottomValue != nil)
-                let weeklyAvailable = hasWeekly && (bottomValue ?? 0) > 0
-                let creditsAlpha: CGFloat = 1.0
+                let weeklyAvailable = (bottomValue ?? 0) > 0
                 let topRectPx = RectPx(x: barXPx, y: 19, w: barWidthPx, h: 12)
                 let bottomRectPx = RectPx(x: barXPx, y: 5, w: barWidthPx, h: 8)
-                let creditsRectPx = RectPx(x: barXPx, y: 14, w: barWidthPx, h: 16)
-                let creditsBottomRectPx = RectPx(x: barXPx, y: 4, w: barWidthPx, h: 6)
 
-                if weeklyAvailable {
-                    // Normal: top=primary, bottom=secondary (bonus/weekly).
-                    drawBar(rectPx: topRectPx, remaining: topValue)
-                    drawBar(rectPx: bottomRectPx, remaining: bottomValue)
-                } else if !hasWeekly {
-                    // Weekly missing (e.g. Claude enterprise, Warp no bonus): keep normal layout but
-                    // dim the bottom track to indicate N/A.
-                    if topValue == nil, let ratio = creditsRatio {
-                        // Credits-only: show credits prominently (e.g. credits loaded before usage).
-                        drawBar(rectPx: creditsRectPx, remaining: ratio, alpha: creditsAlpha)
-                        drawBar(rectPx: creditsBottomRectPx, remaining: nil, alpha: 0.45)
-                    } else {
-                        drawBar(rectPx: topRectPx, remaining: topValue)
-                        drawBar(rectPx: bottomRectPx, remaining: nil, alpha: 0.45)
-                    }
-                } else {
-                    // Weekly exhausted/missing: show credits on top (thicker), weekly (likely 0) on bottom.
-                    if let ratio = creditsRatio {
-                        drawBar(rectPx: creditsRectPx, remaining: ratio, alpha: creditsAlpha)
-                    } else {
-                        // No credits available; fall back to 5h if present.
-                        drawBar(rectPx: topRectPx, remaining: topValue)
-                    }
-                    drawBar(rectPx: creditsBottomRectPx, remaining: bottomValue)
-                }
+                // Always use the same bar dimensions regardless of data shape.
+                // Top bar: primary/session usage (or credits if no primary).
+                // Bottom bar: weekly/secondary usage (dimmed if unavailable).
+                let topRemaining: Double? = topValue ?? creditsRatio
+                drawBar(rectPx: topRectPx, remaining: topRemaining)
+                drawBar(rectPx: bottomRectPx, remaining: bottomValue, alpha: weeklyAvailable ? 1.0 : 0.45)
 
                 Self.drawStatusOverlay(indicator: statusIndicator)
             }
