@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.18.2-beta.1 — 2026-02-11 (fork: colangelo/CodexBar)
+
+### Claude Keychain Prompt Fix
+- Make Claude Code keychain access opt-in via `enableClaudeKeychainAccess` UserDefaults toggle (default: off). This prevents the recurring macOS keychain password prompt caused by Claude Code resetting the ACL when it refreshes OAuth tokens (upstream #108, #197, #243, #340).
+- Credentials are bootstrapped from the keychain once via `security` CLI to `~/.claude/.credentials.json`, then served from file and CodexBar's own cache. Token refresh is delegated to the Claude CLI binary.
+- Re-enable with: `defaults write com.steipete.CodexBar enableClaudeKeychainAccess -bool true`
+
+### Menu Bar Icon
+- Render uniform capsule-shaped bars for all providers. Removed provider-specific decorations (Claude notches, Codex face, Gemini sparkles, Warp fox eyes) so the icon no longer shifts shape when switching tabs.
+- Use fixed bar dimensions (top: 12px, bottom: 8px) for all data layouts. Previously the credits layout used different sizes (16px/6px) causing visible shifts between providers.
+
+### Dev Tooling
+- Add Justfile with recipes for build, run, test, clean, and credential management.
+- Add `.claude/CLAUDE.md` with project-specific build instructions and architecture notes.
+
 ## Unreleased
 ### Highlights
 - Claude OAuth/keychain flows were reworked across a series of follow-up PRs to reduce prompt storms, stabilize background behavior, and make failure modes deterministic (#245, #305, #308, #309). Thanks @manikv12!
