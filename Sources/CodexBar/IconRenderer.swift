@@ -149,7 +149,7 @@ enum IconRenderer {
                     let rect = rectPx.rect()
                     // Claude reads better as a blockier critter; Codex stays as a capsule.
                     // Warp uses small corner radius for rounded rectangle (matching logo style)
-                    let cornerRadiusPx = addNotches ? 0 : (addWarpTwist ? 3 : rectPx.h / 2)
+                    let cornerRadiusPx = rectPx.h / 2
                     let radius = Self.grid.pt(cornerRadiusPx)
 
                     let trackPath = NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius)
@@ -652,99 +652,28 @@ enum IconRenderer {
                 let creditsRectPx = RectPx(x: barXPx, y: 14, w: barWidthPx, h: 16)
                 let creditsBottomRectPx = RectPx(x: barXPx, y: 4, w: barWidthPx, h: 6)
 
-                // Warp special case: when no bonus or bonus exhausted, show "top full, bottom=monthly"
-                let warpNoBonus = style == .warp && !weeklyAvailable
-
                 if weeklyAvailable {
                     // Normal: top=primary, bottom=secondary (bonus/weekly).
-                    drawBar(
-                        rectPx: topRectPx,
-                        remaining: topValue,
-                        addNotches: style == .claude,
-                        addFace: style == .codex,
-                        addGeminiTwist: style == .gemini || style == .antigravity,
-                        addAntigravityTwist: style == .antigravity,
-                        addFactoryTwist: style == .factory,
-                        addWarpTwist: style == .warp,
-                        blink: blink)
+                    drawBar(rectPx: topRectPx, remaining: topValue)
                     drawBar(rectPx: bottomRectPx, remaining: bottomValue)
-                } else if !hasWeekly || warpNoBonus {
-                    if style == .warp {
-                        // Warp: no bonus or bonus exhausted -> top=full, bottom=monthly credits
-                        if topValue != nil {
-                            drawBar(
-                                rectPx: topRectPx,
-                                remaining: 100,
-                                addWarpTwist: true,
-                                blink: blink)
-                        } else {
-                            drawBar(
-                                rectPx: topRectPx,
-                                remaining: nil,
-                                addWarpTwist: true,
-                                blink: blink)
-                        }
-                        drawBar(
-                            rectPx: bottomRectPx,
-                            remaining: topValue,
-                            blink: blink)
+                } else if !hasWeekly {
+                    // Weekly missing (e.g. Claude enterprise, Warp no bonus): keep normal layout but
+                    // dim the bottom track to indicate N/A.
+                    if topValue == nil, let ratio = creditsRatio {
+                        // Credits-only: show credits prominently (e.g. credits loaded before usage).
+                        drawBar(rectPx: creditsRectPx, remaining: ratio, alpha: creditsAlpha)
+                        drawBar(rectPx: creditsBottomRectPx, remaining: nil, alpha: 0.45)
                     } else {
-                        // Weekly missing (e.g. Claude enterprise): keep normal layout but
-                        // dim the bottom track to indicate N/A.
-                        if topValue == nil, let ratio = creditsRatio {
-                            // Credits-only: show credits prominently (e.g. credits loaded before usage).
-                            drawBar(
-                                rectPx: creditsRectPx,
-                                remaining: ratio,
-                                alpha: creditsAlpha,
-                                addNotches: style == .claude,
-                                addFace: style == .codex,
-                                addGeminiTwist: style == .gemini || style == .antigravity,
-                                addAntigravityTwist: style == .antigravity,
-                                addFactoryTwist: style == .factory,
-                                addWarpTwist: style == .warp,
-                                blink: blink)
-                            drawBar(rectPx: creditsBottomRectPx, remaining: nil, alpha: 0.45)
-                        } else {
-                            drawBar(
-                                rectPx: topRectPx,
-                                remaining: topValue,
-                                addNotches: style == .claude,
-                                addFace: style == .codex,
-                                addGeminiTwist: style == .gemini || style == .antigravity,
-                                addAntigravityTwist: style == .antigravity,
-                                addFactoryTwist: style == .factory,
-                                addWarpTwist: style == .warp,
-                                blink: blink)
-                            drawBar(rectPx: bottomRectPx, remaining: nil, alpha: 0.45)
-                        }
+                        drawBar(rectPx: topRectPx, remaining: topValue)
+                        drawBar(rectPx: bottomRectPx, remaining: nil, alpha: 0.45)
                     }
                 } else {
                     // Weekly exhausted/missing: show credits on top (thicker), weekly (likely 0) on bottom.
                     if let ratio = creditsRatio {
-                        drawBar(
-                            rectPx: creditsRectPx,
-                            remaining: ratio,
-                            alpha: creditsAlpha,
-                            addNotches: style == .claude,
-                            addFace: style == .codex,
-                            addGeminiTwist: style == .gemini || style == .antigravity,
-                            addAntigravityTwist: style == .antigravity,
-                            addFactoryTwist: style == .factory,
-                            addWarpTwist: style == .warp,
-                            blink: blink)
+                        drawBar(rectPx: creditsRectPx, remaining: ratio, alpha: creditsAlpha)
                     } else {
                         // No credits available; fall back to 5h if present.
-                        drawBar(
-                            rectPx: topRectPx,
-                            remaining: topValue,
-                            addNotches: style == .claude,
-                            addFace: style == .codex,
-                            addGeminiTwist: style == .gemini || style == .antigravity,
-                            addAntigravityTwist: style == .antigravity,
-                            addFactoryTwist: style == .factory,
-                            addWarpTwist: style == .warp,
-                            blink: blink)
+                        drawBar(rectPx: topRectPx, remaining: topValue)
                     }
                     drawBar(rectPx: creditsBottomRectPx, remaining: bottomValue)
                 }
